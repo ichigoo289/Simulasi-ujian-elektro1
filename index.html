@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Ujian Teknik Elektro Semester 5</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172033;background:#f3f5f9}
+body{margin:0;padding:20px}.wrap{max-width:850px;margin:auto}
+header,.panel{background:white;border:1px solid #e2e7ef;border-radius:14px;padding:20px;margin-bottom:16px}
+h1{font-size:23px;margin:0 0 8px}p{line-height:1.5}
+.meta{display:flex;gap:12px;flex-wrap:wrap;color:#4b5870;font-size:14px}
+.timer{font-size:22px;font-weight:700;color:#a12b2b}
+.q{padding:16px 0;border-bottom:1px solid #e8ebf1}.q:last-child{border:0}
+.q strong{display:block;margin-bottom:10px;line-height:1.5}
+label.opt{display:block;padding:9px 11px;margin:6px 0;border:1px solid #e1e6ee;border-radius:8px;cursor:pointer}
+label.opt:hover{background:#f6f8fc}input{margin-right:8px}
+button{background:#2057b5;color:white;border:0;border-radius:9px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}.muted{color:#657189;font-size:13px}
+#result{display:none}.correct{color:#147342}.wrong{color:#b42318}
+.explain{font-size:14px;color:#48546a;margin:7px 0 0 26px}
+@media(max-width:520px){body{padding:10px}header,.panel{padding:15px}h1{font-size:20px}}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+<h1>Simulasi Ujian Teknik Elektro — Semester 5</h1>
+<p>10 soal pilihan ganda • Waktu 15 menit • Nilai otomatis</p>
+<div class="meta"><span>Nama: <input id="student" placeholder="Masukkan nama" style="padding:7px;border:1px solid #ccd4e0;border-radius:6px"></span><span class="timer" id="timer">15:00</span></div>
+<p class="muted">Pilih satu jawaban untuk setiap soal. Tekan “Kumpulkan jawaban” sebelum waktu habis. Pembahasan muncul setelah dikumpulkan.</p>
+</header>
+<form id="exam" class="panel">
+<div id="questions"></div>
+<button type="submit" id="submit">Kumpulkan jawaban</button>
+</form>
+<section id="result" class="panel"></section>
+</div>
+<script>
+const qs = [
+{q:"Sebuah sistem tiga fasa seimbang memiliki tegangan antar-fasa 400 V dan arus saluran 10 A dengan faktor daya 0,8 lagging. Besar daya aktif total adalah …",o:["3,2 kW","4,0 kW","5,54 kW","6,93 kW","8,0 kW"],a:2,e:"P = √3 × V_L × I_L × cos φ = 1,732 × 400 × 10 × 0,8 ≈ 5,54 kW."},
+{q:"Pada sistem tenaga listrik, fungsi utama transformator daya adalah …",o:["Mengubah frekuensi sistem","Menaikkan atau menurunkan tegangan AC","Mengubah AC menjadi DC","Memperbaiki bentuk gelombang secara digital","Mengatur kecepatan rotor secara langsung"],a:1,e:"Transformator memindahkan energi listrik AC melalui induksi elektromagnetik dan mengubah tingkat tegangan."},
+{q:"Jika frekuensi sistem 50 Hz dan generator sinkron memiliki 4 kutub, kecepatan sinkronnya adalah …",o:["750 rpm","1.000 rpm","1.500 rpm","3.000 rpm","6.000 rpm"],a:2,e:"n_s = 120f/P = 120 × 50/4 = 1.500 rpm."},
+{q:"Pada motor induksi, slip saat rotor berputar tepat pada kecepatan sinkron adalah …",o:["0","0,02","0,5","1","Tidak terdefinisi"],a:0,e:"s = (n_s − n_r)/n_s. Jika n_r = n_s, maka slip = 0."},
+{q:"Peralatan proteksi yang bekerja dengan memutus rangkaian ketika terjadi arus gangguan besar adalah …",o:["Transformator arus","Pemutus tenaga (PMT/circuit breaker)","Transformator tegangan","Kapasitor bank","Busbar"],a:1,e:"PMT memutus arus gangguan berdasarkan perintah sistem proteksi, sehingga bagian terganggu dapat diisolasi."},
+{q:"Tujuan utama pemasangan kapasitor bank pada beban induktif adalah …",o:["Menaikkan frekuensi","Mengurangi faktor daya","Menyuplai daya reaktif kapasitif untuk memperbaiki faktor daya","Mengubah tegangan AC menjadi DC","Menghilangkan seluruh rugi-rugi jaringan"],a:2,e:"Kapasitor menyuplai daya reaktif kapasitif lokal sehingga kebutuhan VAR dari jaringan berkurang dan faktor daya membaik."},
+{q:"Sebuah penyearah satu fasa menggunakan empat dioda dalam konfigurasi jembatan. Keluaran utamanya berupa …",o:["AC satu fasa","AC tiga fasa","DC berdenyut gelombang penuh","DC murni tanpa riak","Tegangan dengan frekuensi dua kali sumber tanpa penyearahan"],a:2,e:"Penyearah jembatan gelombang penuh membalik bagian negatif gelombang masukan sehingga polaritas keluaran tetap, tetapi masih beriak."},
+{q:"Dalam pengolahan sinyal digital, fungsi low-pass filter adalah …",o:["Melewatkan frekuensi rendah dan meredam frekuensi tinggi","Melewatkan frekuensi tinggi saja","Mengubah sinyal analog menjadi digital","Memperbesar semua frekuensi sama besar","Menghilangkan komponen DC saja"],a:0,e:"Low-pass filter melewatkan komponen di bawah frekuensi cutoff dan meredam komponen di atasnya."},
+{q:"Pada sistem tenaga, gangguan hubung singkat tiga fasa umumnya dianalisis sebagai gangguan …",o:["Tidak seimbang","Seimbang","Satu fasa ke tanah saja","Dua fasa tanpa tanah saja","Terbuka"],a:1,e:"Hubung singkat tiga fasa ideal bersifat simetris, sehingga dapat dianalisis menggunakan jaringan urutan positif."},
+{q:"Sebuah beban menyerap daya aktif 8 kW dan daya reaktif 6 kVAR. Besar daya semunya adalah …",o:["2 kVA","8 kVA","10 kVA","14 kVA","48 kVA"],a:2,e:"S = √(P² + Q²) = √(8² + 6²) = √100 = 10 kVA."}
+];
+const letters=["A","B","C","D","E"];
+const root=document.getElementById("questions");
+qs.forEach((q,i)=>{
+ const d=document.createElement("div");d.className="q";
+ d.innerHTML=`<strong>${i+1}. ${q.q}</strong>`+q.o.map((v,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}">${letters[j]}. ${v}</label>`).join("");
+ root.appendChild(d);
+});
+let remaining=900, finished=false;
+const timer=document.getElementById("timer");
+function tick(){if(finished)return;const m=Math.floor(remaining/60),s=remaining%60;timer.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");if(remaining<=0){finish();return;}remaining--;}
+tick();const clock=setInterval(tick,1000);
+document.getElementById("exam").addEventListener("submit",ev=>{ev.preventDefault();finish();});
+function finish(){
+ if(finished)return;finished=true;clearInterval(clock);
+ const form=document.getElementById("exam");let score=0,answered=0,detail="";
+ qs.forEach((q,i)=>{
+  const chosen=form.querySelector(`input[name="q${i}"]:checked`);
+  if(chosen)answered++;
+  const ok=chosen && Number(chosen.value)===q.a;if(ok)score++;
+  detail+=`<div class="q"><strong>${i+1}. ${q.q}</strong><div class="${ok?'correct':'wrong'}">${chosen?'Jawaban kamu: '+letters[Number(chosen.value)]: 'Belum dijawab'} — Kunci: ${letters[q.a]}. ${q.o[q.a]}</div><p class="explain">${q.e}</p></div>`;
+ });
+ form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+ const r=document.getElementById("result");r.style.display="block";
+ r.innerHTML=`<h2>Hasil ujian</h2><p><b>Nama:</b> ${escapeHtml(document.getElementById("student").value||"Tidak diisi")}</p><p><b>Nilai:</b> ${score*10}/100 &nbsp; <b>Benar:</b> ${score}/10 &nbsp; <b>Dijawab:</b> ${answered}/10</p><p>${score>=8?'Bagus, pemahaman dasar sudah kuat.':score>=6?'Cukup baik, pelajari kembali soal yang salah.':'Jadikan pembahasan sebagai bahan belajar dan coba ulangi.'}</p><h3>Kunci jawaban dan pembahasan</h3>${detail}<button onclick="location.reload()">Ulangi ujian</button>`;
+ r.scrollIntoView({behavior:"smooth"});
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+</script></body></html>
